@@ -26,6 +26,7 @@ const zhCN = {
       dashboard: "管理后台",
       logout: "退出登录",
       login: "登录",
+      register: "注册",
       confirmLogout: "确定退出登录吗？",
       toggleMenu: "展开菜单",
     },
@@ -939,6 +940,13 @@ const zhCN = {
       checkInSuccess: "签到成功",
       consecutiveDays: "你已经连续签到 {days} 天啦！",
       todayRanking: "今日排行",
+    },
+    guestAuth: {
+      title: "加入社区",
+      description: "注册后即可发表话题、参与评论、签到攒积分。",
+      register: "免费注册",
+      login: "已有账号，登录",
+      theme: "主题",
     },
     scoreRank: {
       title: "积分排行",

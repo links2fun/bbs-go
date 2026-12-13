@@ -26,6 +26,7 @@ const zhTW = {
       dashboard: "管理後台",
       logout: "退出登入",
       login: "登入",
+      register: "註冊",
       confirmLogout: "確定退出登入嗎？",
       toggleMenu: "展開選單",
     },
@@ -939,6 +940,13 @@ const zhTW = {
       checkInSuccess: "簽到成功",
       consecutiveDays: "你已經連續簽到 {days} 天啦！",
       todayRanking: "今日排行",
+    },
+    guestAuth: {
+      title: "加入社群",
+      description: "註冊後即可發表話題、參與評論、簽到累積積分。",
+      register: "免費註冊",
+      login: "已有帳號，登入",
+      theme: "主題",
     },
     scoreRank: {
       title: "積分排行",

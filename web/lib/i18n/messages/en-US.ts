@@ -26,6 +26,7 @@ const enUS = {
       dashboard: "Dashboard",
       logout: "Sign out",
       login: "Sign in",
+      register: "Sign up",
       confirmLogout: "Are you sure you want to sign out?",
       toggleMenu: "Toggle menu",
     },
@@ -959,6 +960,14 @@ const enUS = {
       checkInSuccess: "Check in successful",
       consecutiveDays: "You have checked in for {days} consecutive days!",
       todayRanking: "Today's check-ins",
+    },
+    guestAuth: {
+      title: "Join the community",
+      description:
+        "Create an account to post topics, join discussions and earn points.",
+      register: "Sign up free",
+      login: "Already have an account? Sign in",
+      theme: "Theme",
     },
     scoreRank: {
       title: "Points Leaderboard",

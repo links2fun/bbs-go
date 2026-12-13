@@ -28,6 +28,15 @@
 }
 
 @layer components {
+  /* 顶部导航与主内容同宽：1280px 内容区 + 两侧各 1rem 内边距，
+     与 .main(padding:1rem) + .main-container(max-width:1280px) 对齐 */
+  .site-header-inner {
+    width: 100%;
+    max-width: calc(1280px + 2rem);
+    margin: 0 auto;
+    padding: 0 1rem;
+  }
+
   .main {
     width: 100%;
     padding: 1rem 1rem;
@@ -128,8 +137,9 @@
     margin: 0 10px;
     background: none;
     padding: 20px 0;
+    align-items: center;
     color: var(--muted-foreground);
-    text-align: left;
+    text-align: center;
     font-size: 14px;
     line-height: 21px;
   }
@@ -143,6 +153,7 @@
   .footer .footer-powered {
     display: flex;
     flex-wrap: wrap;
+    justify-content: center;
     gap: 6px 12px;
   }
 
@@ -198,5 +209,21 @@
     .topics-wrapper .topics-nav {
       display: none;
     }
+  }
+}
+
+/* 不在 @layer 内，用于覆盖 Tailwind .container 在 2xl 断点的 1536px 上限。
+   主体内容固定 1280px，与 .site-header-inner(1280 + 2rem) 完全同宽，
+   保证顶部搜索区右边缘与主体右边缘竖向对齐。 */
+.container.main-container {
+  max-width: 1280px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* 移动端 .main 用 0.5rem 内边距，头部同步收窄，保持左右边缘一致 */
+@media screen and (max-width: 768px) {
+  .site-header-inner {
+    padding: 0 0.5rem;
   }
 }

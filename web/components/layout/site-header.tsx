@@ -88,6 +88,11 @@ function signinHref(fullPath: string) {
   return `/user/signin?redirect=${encodeURIComponent(redirect)}`
 }
 
+function signupHref(fullPath: string) {
+  const redirect = fullPath.startsWith("/user/") ? "/" : fullPath
+  return `/user/signup?redirect=${encodeURIComponent(redirect)}`
+}
+
 function moduleItems(config: SiteConfig | null, t: TFunction) {
   const enabledModules = config?.modules
   const items: Array<{
@@ -502,9 +507,11 @@ function MobileMenu({
             <SearchInput placeholder={t("component.searchInput.placeholder")} />
           </div>
 
-          <div className="px-3">
-            <CreateTopicButton config={config} t={t} />
-          </div>
+          {user ? (
+            <div className="px-3">
+              <CreateTopicButton config={config} t={t} />
+            </div>
+          ) : null}
 
           {user ? (
             <div className="flex flex-col space-y-2 px-3">
@@ -555,11 +562,18 @@ function MobileMenu({
               </Button>
             </div>
           ) : (
-            <div className="px-3">
+            <div className="grid grid-cols-2 gap-2 px-3">
               <SheetClose asChild onClick={closeMobileMenu}>
-                <Button className="w-full" asChild>
+                <Button variant="outline" className="w-full" asChild>
                   <Link href={signinHref(fullPath)}>
                     {t("common.header.login")}
+                  </Link>
+                </Button>
+              </SheetClose>
+              <SheetClose asChild onClick={closeMobileMenu}>
+                <Button className="w-full" asChild>
+                  <Link href={signupHref(fullPath)}>
+                    {t("common.header.register")}
                   </Link>
                 </Button>
               </SheetClose>
@@ -593,7 +607,6 @@ export function SiteHeader() {
   const { setCurrentUser } = useAppState()
   const unreadMessageCount = useUnreadMessageCount()
   const { t } = useI18n()
-  const fullPath = useCurrentFullPath()
   const navs = config?.siteNavs ?? []
   const title = config?.siteTitle || "BBS-GO"
   const logo = config?.siteLogo
@@ -601,9 +614,10 @@ export function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="container mx-auto px-4">
-        <div className="flex h-14 items-center justify-between">
-          <div className="flex items-center space-x-8">
+      <div className="site-header-inner">
+        <div className="grid h-14 grid-cols-[1fr_auto] items-center gap-4 md:grid-cols-[1fr_auto_1fr]">
+          {/* 第一列：站点 logo */}
+          <div className="flex min-w-0 items-center">
             <Link href="/" className="flex items-center space-x-2">
               {logo ? (
                 <img src={logo} alt={title} className="h-8 w-auto" />
@@ -611,43 +625,39 @@ export function SiteHeader() {
                 <span className="text-sm font-semibold">{title}</span>
               )}
             </Link>
-
-            <DesktopNav navs={navs} />
           </div>
 
-          <div className="hidden items-center space-x-4 md:flex">
+          {/* 第二列：菜单栏 + 搜索框 */}
+          <div className="hidden min-w-0 items-center gap-4 md:flex">
+            <DesktopNav navs={navs} />
             <SearchInput
-              className="hidden xl:block"
+              className="hidden w-48 shrink-0 xl:block 2xl:w-64"
               placeholder={t("component.searchInput.placeholder")}
             />
-            <CreateTopicButton config={config} t={t} />
-            {user ? <MsgNotice count={unreadMessageCount} /> : null}
-            {user ? (
-              <UserMenu
-                user={user}
-                t={t}
-                onSignedOut={() => setCurrentUser(null)}
-              />
-            ) : (
-              <Button variant="outline" className="h-8" asChild>
-                <Link href={signinHref(fullPath)}>
-                  {t("common.header.login")}
-                </Link>
-              </Button>
-            )}
-            {showColorModeToggle ? (
-              <ThemeToggle variant="ghost" size="icon-sm" />
-            ) : null}
           </div>
 
-          <MobileMenu
-            navs={navs}
-            config={config}
-            user={user}
-            t={t}
-            showColorModeToggle={showColorModeToggle}
-            onSignedOut={() => setCurrentUser(null)}
-          />
+          {/* 第三列：未登录时留空，登录后显示发帖 / 消息 / 用户菜单；移动端承载汉堡菜单 */}
+          <div className="flex min-w-0 items-center justify-end gap-3">
+            {user ? (
+              <>
+                <CreateTopicButton config={config} t={t} />
+                <MsgNotice count={unreadMessageCount} />
+                <UserMenu
+                  user={user}
+                  t={t}
+                  onSignedOut={() => setCurrentUser(null)}
+                />
+              </>
+            ) : null}
+            <MobileMenu
+              navs={navs}
+              config={config}
+              user={user}
+              t={t}
+              showColorModeToggle={showColorModeToggle}
+              onSignedOut={() => setCurrentUser(null)}
+            />
+          </div>
         </div>
       </div>
     </header>
