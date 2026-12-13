@@ -45,8 +45,15 @@ go.work.sum
 
 ip2region.xdb
 
+# SQLite 数据库与运行时附属文件（本地数据，一律不入库）
 bbs-go.db
 bbs-go.db*
+*.db
+*.db-shm
+*.db-wal
+*.db-journal
+*.sqlite
+*.sqlite3
 
 __debug_bin*
 
@@ -54,7 +61,13 @@ __debug_bin*
 # 本地 Agent 规则文件（系统级认知，不入库，不提交）
 AGENTS.md
 
+# 需求与实现记录：只在本机留档，不入库、不提交
+cr/
+
 # 本地环境变量/密钥（*.yaml 已在上述声明，这里补 *.env 一族）
 .env
 .env.*
 !.env.example
+
+# 安装向导首次运行生成的一次性 setup token，属敏感凭据，不入库
+setup-token.txt
