@@ -189,7 +189,12 @@ func DirHandler(fileSystem http.FileSystem, options DirOptions) gin.HandlerFunc 
 						ctx.AbortWithStatus(http.StatusInternalServerError)
 						return
 					}
-					ctx.Header("Content-Type", "text/html; charset=utf-8")
+					// 404 也要返回改写后的入口 HTML：它同样是"首屏"，
+					// 直接吐原始 index.html 会让标签页闪出构建期的默认标题。
+					if options.IndexTransform != nil {
+						body = options.IndexTransform(body)
+					}
+					ctx.Header("Cache-Control", "no-cache, no-store, must-revalidate")
 					if ctx.Request.Method == http.MethodHead {
 						ctx.Status(http.StatusNotFound)
 						ctx.Writer.WriteHeaderNow()

@@ -85,6 +85,38 @@ func TestSPAHandlerFallsBackToEmbeddedFiles(t *testing.T) {
 	}
 }
 
+// TestSPAHandlerTransformsNotFoundFallback 验证 404 分支返回的入口 HTML 也经过改写，
+// 否则标签页会闪出构建期的默认标题（/index、/404 这类不匹配路由的路径走的就是这个分支）。
+func TestSPAHandlerTransformsNotFoundFallback(t *testing.T) {
+	transform := func(body []byte) []byte {
+		return []byte(strings.Replace(string(body), "<head>", "<head><title>站点名</title>", 1))
+	}
+
+	handler := ginx.NewSPAHandler(filepath.Join(t.TempDir(), "missing"), webspa.SPA, "build/spa", ginx.DirOptions{
+		ShowList:       false,
+		SPA:            true,
+		IndexName:      "index.html",
+		IndexTransform: transform,
+	})
+
+	rec := httptest.NewRecorder()
+	ctx, _ := gin.CreateTestContext(rec)
+	ctx.Request = httptest.NewRequest(http.MethodGet, "/definitely-not-a-route", nil)
+
+	handler(ctx)
+
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("status=%d want %d (应命中 404 兜底分支)", rec.Code, http.StatusNotFound)
+	}
+	body := rec.Body.String()
+	if !strings.Contains(body, "<title>站点名</title>") {
+		t.Fatalf("404 fallback should be transformed, body=%s", body[:min(len(body), 200)])
+	}
+	if got := rec.Header().Get("Cache-Control"); !strings.Contains(got, "no-store") {
+		t.Fatalf("404 fallback Cache-Control=%q want no-store", got)
+	}
+}
+
 func TestRouterDoesNotUseRuntimeReflectionMVCMapping(t *testing.T) {
 	source, err := os.ReadFile("router.go")
 	if err != nil {

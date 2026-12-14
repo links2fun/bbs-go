@@ -25,7 +25,14 @@ func newSysConfigCache() *sysConfigCache {
 	return &sysConfigCache{
 		cache: cache.NewLoadingCache(
 			func(key cache.Key) (value cache.Value, e error) {
-				if ret := repositories.SysConfigRepository.GetByKey(sqls.DB(), key.(string)); ret != nil {
+				// 数据库尚未初始化（服务启动早期、未安装、单元测试）时不要 panic，
+				// 交给调用方走各自的默认值分支。
+				db := sqls.DB()
+				if db == nil {
+					e = errors.New("database not initialized")
+					return
+				}
+				if ret := repositories.SysConfigRepository.GetByKey(db, key.(string)); ret != nil {
 					value = ret
 				} else {
 					e = errors.New(locales.Get("common.not_found"))

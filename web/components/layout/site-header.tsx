@@ -57,6 +57,7 @@ import type { SiteConfig, SiteNav, UserSummary } from "@/lib/api/types"
 import { userCanAccessDashboard } from "@/lib/auth/roles"
 import type { TFunction } from "@/lib/i18n"
 import { useI18n } from "@/lib/i18n/provider"
+import { resolveSiteTitle } from "@/lib/site"
 import { cn } from "@/lib/utils"
 
 function getUserName(user: UserSummary) {
@@ -593,7 +594,7 @@ export function SiteHeader() {
   const unreadMessageCount = useUnreadMessageCount()
   const { t } = useI18n()
   const navs = config?.siteNavs ?? []
-  const title = config?.siteTitle || "BBS-GO"
+  const title = resolveSiteTitle(config)
   const logo = config?.siteLogo
   const showColorModeToggle = true
 

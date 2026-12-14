@@ -19,13 +19,15 @@ import {
   SidebarHeader,
   SidebarRail,
 } from "@/components/ui/sidebar"
-import { useCurrentUser } from "@/components/app/app-provider"
+import { useAppConfig, useCurrentUser } from "@/components/app/app-provider"
 import { userHasPermission } from "@/lib/auth/roles"
 import { useI18n } from "@/lib/i18n/provider"
 import { PERMISSIONS } from "@/lib/auth/permissions.generated"
+import { resolveSiteTitle } from "@/lib/site"
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const currentUser = useCurrentUser()
+  const config = useAppConfig()
   const { t } = useI18n()
 
   const data = {
@@ -38,7 +40,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       avatar: currentUser?.smallAvatar || currentUser?.avatar || "",
     },
     brand: {
-      name: t("dashboard.brand.name"),
+      // 后台品牌名跟随站点标题，没配置时才用产品默认名
+      name: resolveSiteTitle(config),
       logoSrc: "/logo.png",
       description: t("dashboard.brand.plan"),
     },

@@ -1,5 +1,17 @@
 import type { SiteConfig, Topic } from "@/lib/api/types"
 
+/**
+ * 产品默认站点名。仅在站点配置还没拿到（未安装、接口失败）时兜底，
+ * 正常情况一律显示后台设置的站点标题。
+ * 与 Go 端 internal/server/spa_locale.go 的 defaultSiteTitle 保持一致。
+ */
+export const DEFAULT_SITE_TITLE = "BBS-GO"
+
+export function resolveSiteTitle(config: SiteConfig | null | undefined) {
+  const title = config?.siteTitle?.trim()
+  return title || DEFAULT_SITE_TITLE
+}
+
 type Metadata = {
   title?: string
   description?: string

@@ -11,6 +11,7 @@ import type {
 } from "@/lib/api/types"
 
 import { getLoadedMessages, type Messages } from "@/lib/i18n"
+import { resolveSiteTitle } from "@/lib/site"
 
 type MetaTitleKey = keyof Messages["meta"]
 
@@ -35,7 +36,7 @@ function trimText(value: string | null | undefined) {
 }
 
 function siteName(config: SiteConfig | null | undefined) {
-  return trimText(config?.siteTitle) || "BBS-GO"
+  return resolveSiteTitle(config)
 }
 
 function siteDescription(config: SiteConfig | null | undefined) {
@@ -149,12 +150,14 @@ export function tagKeywords(tags: Tag[] | null | undefined) {
 }
 
 export function siteMeta(config: SiteConfig | null | undefined) {
-  const title = siteName(config)
+  // 构建期（SPA 预渲染）拿不到站点配置，这里不写死任何产品默认名，
+  // 留空由服务端注入 <title>；运行时 config 到位后再交给路由 meta 覆盖。
+  const title = config?.siteTitle ? siteName(config) : undefined
   const description = siteDescription(config)
   const keywords = siteKeywords(config)
 
   return compactMeta([
-    { title },
+    title ? { title } : undefined,
     description ? { name: "description", content: description } : undefined,
     keywords?.length
       ? { name: "keywords", content: keywords.join(",") }

@@ -1,6 +1,7 @@
 import * as React from "react"
 
 import { useAppConfig } from "@/components/app/app-provider"
+import { resolveSiteTitle } from "@/lib/site"
 
 type DocumentTitleOptions = {
   appendSiteTitle?: boolean
@@ -27,7 +28,7 @@ export function useDocumentTitle(...args: DocumentTitleArg[]) {
       return
     }
 
-    const siteTitle = config?.siteTitle || "BBS-GO"
+    const siteTitle = resolveSiteTitle(config)
     document.title = appendSiteTitle
       ? title
         ? `${title} - ${siteTitle}`
