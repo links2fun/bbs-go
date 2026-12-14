@@ -79,6 +79,7 @@ user:
 
 errors:
   not_login: "請先登入"
+  cannot_like_self: "不能給自己發佈的內容按讚"
   no_permission: "無權限"
   captcha_error: "驗證碼錯誤"
   forbidden: "已被禁言"

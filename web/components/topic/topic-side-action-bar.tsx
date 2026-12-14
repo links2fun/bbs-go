@@ -3,12 +3,15 @@
 import { ArrowUp, Heart, MessageCircle, Star } from "lucide-react"
 
 import { useTopicActions } from "@/components/topic/topic-action-context"
+import { useI18n } from "@/lib/i18n/provider"
 import { cn } from "@/lib/utils"
 
 export function TopicSideActionBar() {
+  const { t } = useI18n()
   const {
     liked,
     likeCount,
+    likeBlocked,
     favorited,
     commentCount,
     toggleLike,
@@ -24,6 +27,8 @@ export function TopicSideActionBar() {
           type="button"
           className={cn("action", liked && "active")}
           aria-label="like"
+          disabled={likeBlocked}
+          title={likeBlocked ? t("component.sideActionBar.likeSelfBlocked") : undefined}
           onClick={() => void toggleLike("side")}
         >
           {likeCount > 0 ? <span className="act-num">{likeCount}</span> : null}

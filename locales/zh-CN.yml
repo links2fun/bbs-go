@@ -79,6 +79,7 @@ user:
 
 errors:
   not_login: "请先登录"
+  cannot_like_self: "不能给自己发布的内容点赞"
   no_permission: "无权限"
   captcha_error: "验证码错误"
   forbidden: "已被禁言"

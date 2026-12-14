@@ -2,10 +2,12 @@
 
 import * as React from "react"
 
+import { useCurrentUser } from "@/components/app/app-provider"
 import { apiFetch, toFormData } from "@/lib/api/client"
 import type { EntityId } from "@/lib/api/types"
 import { useI18n } from "@/lib/i18n/provider"
 import { toast, useToastActions } from "@/lib/toast"
+import { useRequireLogin } from "@/lib/use-require-login"
 
 type ActionSource = "side" | "detail"
 
@@ -15,6 +17,8 @@ type TopicActionContextValue = {
   favorited: boolean
   likeCount: number
   commentCount: number
+  /** 是否是自己发布的内容（此时不允许点赞） */
+  likeBlocked: boolean
   toggleLike: (source: ActionSource) => Promise<void>
   toggleFavorite: (source: ActionSource) => Promise<void>
   scrollToComment: () => void
@@ -27,6 +31,7 @@ const TopicActionContext = React.createContext<TopicActionContextValue | null>(
 
 export function TopicActionProvider({
   topicId,
+  authorId,
   liked: initialLiked,
   favorited: initialFavorited,
   likeCount: initialLikeCount,
@@ -34,6 +39,7 @@ export function TopicActionProvider({
   children,
 }: {
   topicId: EntityId
+  authorId?: EntityId
   liked?: boolean
   favorited?: boolean
   likeCount?: number
@@ -42,6 +48,11 @@ export function TopicActionProvider({
 }) {
   const { t } = useI18n()
   const { catchError } = useToastActions()
+  const requireLogin = useRequireLogin()
+  const currentUser = useCurrentUser()
+  const likeBlocked = Boolean(
+    authorId && currentUser?.id && String(currentUser.id) === String(authorId)
+  )
   const [liked, setLiked] = React.useState(Boolean(initialLiked))
   const [favorited, setFavorited] = React.useState(Boolean(initialFavorited))
   const [likeCount, setLikeCount] = React.useState(initialLikeCount || 0)
@@ -51,6 +62,8 @@ export function TopicActionProvider({
   const toggleLike = React.useCallback(
     async (source: ActionSource) => {
       if (likePending) return
+      // 未登录先跳登录页；自己的内容不允许点赞
+      if (!requireLogin() || likeBlocked) return
       const nextLiked = !liked
       const previousLiked = liked
       const previousCount = likeCount
@@ -84,12 +97,13 @@ export function TopicActionProvider({
         setLikePending(false)
       }
     },
-    [catchError, likeCount, likePending, liked, t, topicId]
+    [catchError, likeBlocked, likeCount, likePending, liked, requireLogin, t, topicId]
   )
 
   const toggleFavorite = React.useCallback(
     async (source: ActionSource) => {
       if (favoritePending) return
+      if (!requireLogin()) return
       const nextFavorited = !favorited
       const previousFavorited = favorited
       setFavoritePending(true)
@@ -121,7 +135,7 @@ export function TopicActionProvider({
         setFavoritePending(false)
       }
     },
-    [catchError, favoritePending, favorited, t, topicId]
+    [catchError, favoritePending, favorited, requireLogin, t, topicId]
   )
 
   const value = React.useMemo<TopicActionContextValue>(
@@ -131,6 +145,7 @@ export function TopicActionProvider({
       favorited,
       likeCount,
       commentCount: commentCount || 0,
+      likeBlocked,
       toggleLike,
       toggleFavorite,
       scrollToComment: () => {
@@ -144,6 +159,7 @@ export function TopicActionProvider({
     [
       commentCount,
       favorited,
+      likeBlocked,
       likeCount,
       liked,
       toggleFavorite,

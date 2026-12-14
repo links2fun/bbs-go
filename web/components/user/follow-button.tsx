@@ -7,6 +7,7 @@ import { followAction } from "@/lib/actions/user"
 import { Button } from "@/components/ui/button"
 import { toast } from "@/lib/toast"
 import { useI18n } from "@/lib/i18n/provider"
+import { useRequireLogin } from "@/lib/use-require-login"
 
 export function FollowButton({
   userId,
@@ -18,10 +19,14 @@ export function FollowButton({
   onChanged?: (followed: boolean) => void
 }) {
   const { t } = useI18n()
+  const requireLogin = useRequireLogin()
   const [followed, setFollowed] = React.useState(Boolean(initialFollowed))
   const [pending, startTransition] = React.useTransition()
 
   function submit() {
+    if (!requireLogin()) {
+      return
+    }
     startTransition(async () => {
       const result = await followAction(userId, followed)
       if (!result.ok) {

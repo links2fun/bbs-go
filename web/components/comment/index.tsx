@@ -36,6 +36,7 @@ import { prettyDate } from "@/lib/format"
 import { useI18n } from "@/lib/i18n/provider"
 import { useAppConfig, useCurrentUser } from "@/components/app/app-provider"
 import { buildSigninHref, toast, useToastActions } from "@/lib/toast"
+import { useRequireLogin } from "@/lib/use-require-login"
 import { cn } from "@/lib/utils"
 
 type EntityType = "topic" | "article" | "comment" | string
@@ -225,6 +226,14 @@ function InlineReplyEditor({
   )
 }
 
+function isSelfComment(comment: Comment, currentUserId?: EntityId) {
+  return Boolean(
+    currentUserId &&
+      comment.user?.id &&
+      String(currentUserId) === String(comment.user.id)
+  )
+}
+
 function CommentSubList({
   commentId,
   data,
@@ -235,6 +244,7 @@ function CommentSubList({
   onReply: (comment: Comment) => void
 }) {
   const { t, currentUser, catchError, msgSignIn } = useCommentActions()
+  const requireLogin = useRequireLogin()
   const [replies, setReplies] = React.useState(data)
   const [loadingMore, setLoadingMore] = React.useState(false)
   const [replyQuoteId, setReplyQuoteId] = React.useState(0)
@@ -268,6 +278,10 @@ function CommentSubList({
   }
 
   async function toggleLike(comment: Comment) {
+    // 未登录先跳登录页；自己的评论不允许点赞
+    if (!requireLogin() || isSelfComment(comment, currentUser?.id)) {
+      return
+    }
     try {
       if (comment.liked) {
         await apiFetch<null>("/api/like/unlike", {
@@ -446,9 +460,15 @@ function CommentSubList({
                 <button
                   type="button"
                   className={cn(
-                    "flex items-center gap-1 text-xs text-muted-foreground select-none hover:text-primary",
+                    "flex items-center gap-1 text-xs text-muted-foreground select-none hover:text-primary disabled:cursor-not-allowed disabled:opacity-60",
                     comment.liked && "font-medium text-primary"
                   )}
+                  disabled={isSelfComment(comment, currentUser?.id)}
+                  title={
+                    isSelfComment(comment, currentUser?.id)
+                      ? t("component.sideActionBar.likeSelfBlocked")
+                      : undefined
+                  }
                   onClick={() => void toggleLike(comment)}
                 >
                   <ThumbsUp className="h-3 w-3" />
@@ -563,6 +583,7 @@ function CommentItem({
   onDeleted: (comment: Comment) => void
 }) {
   const { t, currentUser, catchError, msgSignIn } = useCommentActions()
+  const requireLogin = useRequireLogin()
   const canDeleteComment =
     currentUser?.id === comment.user.id ||
     userHasPermission(currentUser, PERMISSIONS.DASHBOARD_COMMENT_DELETE)
@@ -577,6 +598,10 @@ function CommentItem({
   const isAccepted = acceptedCommentId === comment.id
 
   async function toggleLike() {
+    // 未登录先跳登录页；自己的评论不允许点赞
+    if (!requireLogin() || isSelfComment(comment, currentUser?.id)) {
+      return
+    }
     try {
       if (comment.liked) {
         await apiFetch<null>("/api/like/unlike", {
@@ -746,9 +771,15 @@ function CommentItem({
             <button
               type="button"
               className={cn(
-                "flex items-center gap-1 text-[13px] text-muted-foreground select-none hover:text-primary",
+                "flex items-center gap-1 text-[13px] text-muted-foreground select-none hover:text-primary disabled:cursor-not-allowed disabled:opacity-60",
                 comment.liked && "font-medium text-primary"
               )}
+              disabled={isSelfComment(comment, currentUser?.id)}
+              title={
+                isSelfComment(comment, currentUser?.id)
+                  ? t("component.sideActionBar.likeSelfBlocked")
+                  : undefined
+              }
               onClick={() => void toggleLike()}
             >
               <ThumbsUp className="h-3.5 w-3.5" />

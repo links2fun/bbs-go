@@ -331,6 +331,7 @@ export function TopicListItem({
         <div className="ml-auto flex items-center gap-4 text-xs text-muted-foreground">
           <TopicLikeButton
             topicId={topic.id}
+            authorId={topic.user?.id}
             initialLiked={topic.liked}
             initialLikeCount={topic.likeCount}
           />

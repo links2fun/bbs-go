@@ -152,6 +152,7 @@ export function TopicDetailClientPage({
         <article className="mb-5 rounded-lg bg-background">
           <TopicActionProvider
             topicId={topic.id}
+            authorId={topic.user?.id}
             liked={topic.liked}
             favorited={topic.favorited}
             likeCount={topic.likeCount}

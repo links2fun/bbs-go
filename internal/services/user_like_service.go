@@ -3,6 +3,7 @@ package services
 import (
 	"bbs-go/internal/models/constants"
 	"bbs-go/internal/pkg/event"
+	"bbs-go/internal/pkg/locales"
 	"errors"
 
 	"bbs-go/internal/pkg/params"
@@ -101,6 +102,9 @@ func (s *userLikeService) TopicLike(userId int64, topicId int64) error {
 	if topic == nil || topic.Status != constants.StatusOk {
 		return errors.New("topic not found")
 	}
+	if err := s.rejectSelfLike(userId, topic.UserId); err != nil {
+		return err
+	}
 
 	if err := sqls.WithTransaction(func(ctx *sqls.TxContext) error {
 		if err := s.like(ctx, userId, constants.EntityTopic, topicId); err != nil {
@@ -153,6 +157,9 @@ func (s *userLikeService) ArticleLike(userId int64, articleId int64) error {
 	if article == nil || article.Status != constants.StatusOk {
 		return errors.New("article not found")
 	}
+	if err := s.rejectSelfLike(userId, article.UserId); err != nil {
+		return err
+	}
 	if err := sqls.WithTransaction(func(ctx *sqls.TxContext) error {
 		if err := s.like(ctx, userId, constants.EntityArticle, articleId); err != nil {
 			return err
@@ -204,6 +211,9 @@ func (s *userLikeService) CommentLike(userId int64, commentId int64) error {
 	if comment == nil || comment.Status != constants.StatusOk {
 		return errors.New("comment not found")
 	}
+	if err := s.rejectSelfLike(userId, comment.UserId); err != nil {
+		return err
+	}
 
 	if err := sqls.WithTransaction(func(ctx *sqls.TxContext) error {
 		if err := s.like(ctx, userId, constants.EntityComment, commentId); err != nil {
@@ -249,6 +259,14 @@ func (s *userLikeService) CommentUnLike(userId int64, commentId int64) error {
 		EntityType: constants.EntityComment,
 	})
 
+	return nil
+}
+
+// rejectSelfLike 禁止用户给自己发布的内容点赞
+func (s *userLikeService) rejectSelfLike(userId, authorId int64) error {
+	if userId > 0 && userId == authorId {
+		return errors.New(locales.Get("errors.cannot_like_self"))
+	}
 	return nil
 }
 

@@ -79,6 +79,7 @@ user:
 
 errors:
   not_login: "Please sign in first"
+  cannot_like_self: "You cannot like your own content"
   no_permission: "You don't have permission to do that"
   captcha_error: "Captcha verification failed"
   forbidden: "Account is muted"

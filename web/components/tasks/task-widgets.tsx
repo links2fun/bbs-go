@@ -18,6 +18,7 @@ import type { Badge, CheckInInfo, UserSummary } from "@/lib/api/types"
 import { prettyDate } from "@/lib/format"
 import { useI18n } from "@/lib/i18n/provider"
 import { buildSigninHref, toast, useToastActions } from "@/lib/toast"
+import { useRequireLogin } from "@/lib/use-require-login"
 
 function displayName(user: UserSummary) {
   return user.nickname || user.username || String(user.id)
@@ -221,6 +222,7 @@ export function CheckInCard({
 }) {
   const { t } = useI18n()
   const { catchError } = useToastActions()
+  const requireLogin = useRequireLogin()
   const [checkIn, setCheckIn] = React.useState<CheckInInfo | null>(
     initialCheckIn || null
   )
@@ -239,6 +241,10 @@ export function CheckInCard({
 
   async function doCheckIn() {
     if (pending) {
+      return
+    }
+    // 未登录直接跳登录页，不发注定失败的请求
+    if (!requireLogin()) {
       return
     }
     setPending(true)

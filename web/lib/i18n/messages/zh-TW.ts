@@ -1255,6 +1255,7 @@ const zhTW = {
     sideActionBar: {
       likeSuccess: "按讚成功",
       likeCancel: "已取消按讚",
+      likeSelfBlocked: "不能給自己發佈的內容按讚",
       favoriteSuccess: "收藏成功",
       favoriteCancel: "已取消收藏",
     },

@@ -4,6 +4,7 @@ import { Eye, Heart, MessageCircle, Star } from "lucide-react"
 
 import { useTopicActions } from "@/components/topic/topic-action-context"
 import type { Topic } from "@/lib/api/types"
+import { useI18n } from "@/lib/i18n/provider"
 import { cn } from "@/lib/utils"
 
 function countLabel(value?: number) {
@@ -22,8 +23,10 @@ export function TopicDetailActions({
     favorite: string
   }
 }) {
+  const { t } = useI18n()
   const {
     liked,
+    likeBlocked,
     favorited,
     likeCount,
     commentCount,
@@ -43,7 +46,9 @@ export function TopicDetailActions({
       </div>
       <button
         type="button"
-        className="group flex flex-1 items-center justify-center text-sm text-muted-foreground hover:text-primary"
+        className="group flex flex-1 items-center justify-center text-sm text-muted-foreground hover:text-primary disabled:cursor-not-allowed disabled:opacity-60"
+        disabled={likeBlocked}
+        title={likeBlocked ? t("component.sideActionBar.likeSelfBlocked") : undefined}
         onClick={() => void toggleLike("detail")}
       >
         <Heart

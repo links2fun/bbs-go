@@ -1278,6 +1278,7 @@ const enUS = {
     sideActionBar: {
       likeSuccess: "Liked successfully",
       likeCancel: "Like cancelled",
+      likeSelfBlocked: "You cannot like your own content",
       favoriteSuccess: "Saved successfully",
       favoriteCancel: "Save cancelled",
     },

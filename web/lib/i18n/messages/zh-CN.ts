@@ -1255,6 +1255,7 @@ const zhCN = {
     sideActionBar: {
       likeSuccess: "点赞成功",
       likeCancel: "已取消点赞",
+      likeSelfBlocked: "不能给自己发布的内容点赞",
       favoriteSuccess: "收藏成功",
       favoriteCancel: "已取消收藏",
     },
