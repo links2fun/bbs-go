@@ -4,7 +4,12 @@ import { getSiteConfig } from "@/lib/api/site"
 import type { SiteConfig, UserSummary } from "@/lib/api/types"
 import { getRecentUserMessages } from "@/lib/api/users"
 import { getSessionUser } from "@/lib/auth/session"
-import { createT, type Locale, type TFunction } from "@/lib/i18n"
+import {
+  createT,
+  ensureLocaleMessages,
+  type Locale,
+  type TFunction,
+} from "@/lib/i18n"
 import { getServerLocale } from "@/lib/i18n/server"
 
 export type AppState = {
@@ -22,6 +27,7 @@ export const getAppState = cache(async (): Promise<AppState> => {
     getSessionUser().catch(() => null),
   ])
   const locale = await getServerLocale(config?.language)
+  await ensureLocaleMessages(locale)
   const unreadMessageCount = currentUser
     ? await getRecentUserMessages()
         .then((data) => data.count || 0)

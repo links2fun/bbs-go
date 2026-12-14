@@ -1,6 +1,6 @@
 import { getSiteConfig } from "@/lib/api/site"
 
-import { createT, normalizeLocale } from "."
+import { createT, ensureLocaleMessages, normalizeLocale } from "."
 
 export async function getServerLocale(fallback?: string) {
   if (fallback) {
@@ -12,5 +12,7 @@ export async function getServerLocale(fallback?: string) {
 }
 
 export async function getServerT(fallback?: string) {
-  return createT(await getServerLocale(fallback))
+  const locale = await getServerLocale(fallback)
+  await ensureLocaleMessages(locale)
+  return createT(locale)
 }

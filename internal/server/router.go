@@ -38,6 +38,7 @@ func newRouter() *gin.Engine {
 	app := gin.New()
 	app.Use(gin.Recovery())
 	app.Use(gin.Logger())
+	app.Use(middleware.GzipMiddleware)
 	corsConfig := cors.Config{
 		AllowOrigins:     conf.AllowedOrigins,
 		AllowCredentials: true,

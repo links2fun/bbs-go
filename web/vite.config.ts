@@ -44,6 +44,20 @@ export default defineConfig(({ mode }) => {
     optimizeDeps: {
       include: ["md-editor-rt"],
     },
+    build: {
+      rollupOptions: {
+        output: {
+          // lucide 图标默认按单个图标拆成几十个小 chunk，首屏要为此多发几十个请求；
+          // 合并成一个 chunk 后请求数明显减少（图标本身很小，合并不会拖慢加载）。
+          manualChunks(id) {
+            if (id.includes("node_modules/lucide-react")) {
+              return "lucide-icons"
+            }
+            return undefined
+          },
+        },
+      },
+    },
     resolve: {
       alias: {
         "@": path.resolve(__dirname),

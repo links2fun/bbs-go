@@ -27,6 +27,7 @@ import {
 } from "@/lib/api/client"
 import type { SiteConfig, UserSummary } from "@/lib/api/types"
 import { I18nProvider } from "@/lib/i18n/provider"
+import { getInjectedLocale, getInjectedSiteConfig } from "@/lib/injected-bootstrap"
 import {
   getRenderableScriptInjections,
   getScriptInjectionElementId,
@@ -35,7 +36,7 @@ import { siteMeta } from "@/lib/seo"
 
 import type { Route } from "./+types/root"
 import { rootDataContext } from "./route-helpers/context"
-import { normalizeLocale } from "@/lib/i18n"
+import { normalizeLocale, ensureLocaleMessages } from "@/lib/i18n"
 import type { RootLoaderData } from "./route-helpers/types"
 
 import "@/styles/globals.css"
@@ -52,21 +53,17 @@ function allowInstall(error: unknown): null {
   throw error
 }
 
-// Go 端返回 SPA 入口 HTML 时会注入 window.__BBSGO_LOCALE__（即站点默认语言），
-// 前端首帧直接用它，避免先渲染英文再切换。
-function getInjectedLocale(): string | undefined {
-  if (typeof window === "undefined") return undefined
-  const value = (window as { __BBSGO_LOCALE__?: string }).__BBSGO_LOCALE__
-  return typeof value === "string" && value ? value : undefined
-}
-
 async function loadRootData(request: Request): Promise<RootLoaderData> {
   // SPA builds render a static shell without a running API server.
   if (process.env.BBSGO_WEB_SPA === "true") {
+    const locale = normalizeLocale(getInjectedLocale() ?? "zh-CN")
+    // 语言包按语言拆包：渲染前确保当前语言就绪，避免首帧出现空白或回退文案
+    await ensureLocaleMessages(locale)
     return {
-      config: null,
+      // 站点语言与公开配置由 Go 端直接写进入口 HTML，首帧即可使用
+      config: getInjectedSiteConfig() ?? null,
       currentUser: null,
-      locale: normalizeLocale(getInjectedLocale() ?? "zh-CN"),
+      locale,
       unreadMessageCount: 0,
     }
   }
@@ -82,10 +79,13 @@ async function loadRootData(request: Request): Promise<RootLoaderData> {
     ),
   ])
 
+  const locale = normalizeLocale(config?.language)
+  await ensureLocaleMessages(locale)
+
   return {
     config,
     currentUser,
-    locale: normalizeLocale(config?.language),
+    locale,
     unreadMessageCount: 0,
   }
 }

@@ -10,9 +10,9 @@ import type {
   UserSummary,
 } from "@/lib/api/types"
 
-import { messages } from "@/lib/i18n"
+import { getLoadedMessages, type Messages } from "@/lib/i18n"
 
-type MetaTitleKey = keyof typeof messages["en-US"]["meta"]
+type MetaTitleKey = keyof Messages["meta"]
 
 type RouteMatch = {
   data?: unknown
@@ -135,7 +135,9 @@ export function localizedTitle(
   locale: RootLoaderData["locale"] | undefined,
   key: MetaTitleKey
 ) {
-  return messages[locale ?? "zh-CN"].meta[key]
+  // 语言包按需加载：目标语言尚未就绪时用简体中文兜底（root loader 已提前加载）
+  const messages = getLoadedMessages(locale ?? "zh-CN")
+  return (messages ?? getLoadedMessages("zh-CN")!).meta[key]
 }
 
 export function tagKeywords(tags: Tag[] | null | undefined) {

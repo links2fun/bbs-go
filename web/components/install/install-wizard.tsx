@@ -21,7 +21,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { ApiError, apiFetch } from "@/lib/api/client"
-import { createT, type Locale } from "@/lib/i18n"
+import { createT, ensureLocaleMessages, type Locale } from "@/lib/i18n"
 import { useDocumentTitle } from "@/lib/use-document-title"
 
 type Step = "welcome" | "database" | "site" | "admin" | "install" | "complete"
@@ -78,7 +78,22 @@ export function InstallWizard({
 }) {
   const [step, setStep] = React.useState<Step>("welcome")
   const [language, setLanguage] = React.useState<Locale>("en-US")
-  const t = React.useMemo(() => createT(language), [language])
+  // 语言包按需加载：安装向导里手动切语言时先加载再重建 t
+  const [messagesReady, setMessagesReady] = React.useState(false)
+  React.useEffect(() => {
+    let active = true
+    setMessagesReady(false)
+    void ensureLocaleMessages(language).then(() => {
+      if (active) setMessagesReady(true)
+    })
+    return () => {
+      active = false
+    }
+  }, [language])
+  const t = React.useMemo(
+    () => createT(language),
+    [language, messagesReady]
+  )
   useDocumentTitle(t("pages.install.title"))
 
   React.useEffect(() => {

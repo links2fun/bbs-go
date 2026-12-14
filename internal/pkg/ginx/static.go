@@ -208,7 +208,18 @@ func DirHandler(fileSystem http.FileSystem, options DirOptions) gin.HandlerFunc 
 }
 
 func serveFile(ctx *gin.Context, name string, file http.File, info os.FileInfo) {
+	setStaticCacheHeader(ctx, name)
 	http.ServeContent(ctx.Writer, ctx.Request, name, info.ModTime(), file)
+}
+
+// setStaticCacheHeader 设置静态资源缓存策略：
+// assets 目录下的文件名带内容哈希，可长期强缓存；其余静态资源使用较短缓存。
+func setStaticCacheHeader(ctx *gin.Context, name string) {
+	if strings.HasPrefix(path.Clean(name), "/assets/") {
+		ctx.Header("Cache-Control", "public, max-age=31536000, immutable")
+		return
+	}
+	ctx.Header("Cache-Control", "public, max-age=604800")
 }
 
 // isTransformableIndex 判断当前请求是否命中需要改写的 SPA 入口文件
@@ -219,7 +230,9 @@ func isTransformableIndex(name string, options DirOptions) bool {
 // serveIndex 输出 SPA 入口 HTML，支持按需改写内容（改写后不缓存，避免语言切换后仍拿到旧壳）
 func serveIndex(ctx *gin.Context, name string, file http.File, info os.FileInfo, transform func([]byte) []byte) {
 	if transform == nil {
-		serveFile(ctx, name, file, info)
+		// 未启用改写时入口页同样不允许缓存，避免前端发版后仍拿到旧壳
+		ctx.Header("Cache-Control", "no-cache, no-store, must-revalidate")
+		http.ServeContent(ctx.Writer, ctx.Request, name, info.ModTime(), file)
 		return
 	}
 	body, err := io.ReadAll(file)

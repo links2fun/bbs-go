@@ -682,3 +682,64 @@ func validateScriptInjections(scriptInjectionsJSON string) error {
 	}
 	return nil
 }
+
+// BuildOpenConfig 构造游客可见的站点公开配置。
+// /api/config/configs 与 SPA 入口直出共用同一份数据，避免两处实现产生分歧。
+// 站点未安装时返回 nil。
+func (s *sysConfigService) BuildOpenConfig() *dto.SysConfigOpenResponse {
+	if cfg := config.Instance; cfg == nil || !cfg.Installed {
+		return nil
+	}
+
+	loginConfig := s.GetLoginConfig()
+	sysConfig := &dto.SysConfigOpenResponse{
+		SiteTitle:                  cache.SysConfigCache.GetStr(constants.SysConfigSiteTitle),
+		SiteDescription:            cache.SysConfigCache.GetStr(constants.SysConfigSiteDescription),
+		BaseURL:                    s.GetBaseURL(),
+		SiteKeywords:               cache.SysConfigCache.GetStrArr(constants.SysConfigSiteKeywords),
+		SiteLogo:                   cache.SysConfigCache.GetStr(constants.SysConfigSiteLogo),
+		SiteNavs:                   s.GetSiteNavs(),
+		SiteNotification:           cache.SysConfigCache.GetStr(constants.SysConfigSiteNotification),
+		FooterLinks:                s.GetFooterLinks(),
+		RecommendTags:              cache.SysConfigCache.GetStrArr(constants.SysConfigRecommendTags),
+		UrlRedirect:                s.IsUrlRedirect(),
+		DefaultCategoryId:          s.GetDefaultCategoryId(),
+		TopicListStyle:             s.GetTopicListStyle(),
+		ArticlePending:             s.IsArticlePending(),
+		TopicCaptcha:               s.IsTopicCaptcha(),
+		TopicPending:               s.IsTopicPending(),
+		UserObserveSeconds:         cache.SysConfigCache.GetInt(constants.SysConfigUserObserveSeconds),
+		TokenExpireDays:            s.GetTokenExpireDays(),
+		CreateTopicEmailVerified:   s.IsCreateTopicEmailVerified(),
+		CreateArticleEmailVerified: s.IsCreateArticleEmailVerified(),
+		CreateCommentEmailVerified: s.IsCreateCommentEmailVerified(),
+		EnableHideContent:          s.IsEnableHideContent(),
+		EnableQaBounty:             s.IsEnableQaBounty(),
+		QaBountyMin:                s.GetQaBountyMin(),
+		QaBountyMax:                s.GetQaBountyMax(),
+		QaBountyRequired:           s.IsQaBountyRequired(),
+		Modules:                    s.GetModules(),
+		EmailNoticeIntervalSeconds: s.GetEmailNoticeIntervalSeconds(),
+		AttachmentConfig:           s.GetAttachmentConfig(),
+		LoginConfig: dto.OpenLoginConfig{
+			PasswordLogin: loginConfig.PasswordLogin,
+			WeixinLogin:   dto.EnabledConfig{Enabled: loginConfig.WeixinLogin.Enabled},
+			SmsLogin:      dto.EnabledConfig{Enabled: loginConfig.SmsLogin.Enabled},
+			GoogleLogin:   dto.OAuthConfig{Enabled: loginConfig.GoogleLogin.Enabled},
+			GithubLogin:   dto.EnabledConfig{Enabled: loginConfig.GithubLogin.Enabled},
+		},
+		ScriptInjections: s.GetScriptInjections(),
+	}
+	for _, provider := range loginConfig.OIDCProviders {
+		if provider.Enabled {
+			sysConfig.LoginConfig.OIDCProviders = append(sysConfig.LoginConfig.OIDCProviders, dto.OpenOIDCProviderConfig{Key: provider.Key, Name: provider.Name, Enabled: true})
+		}
+	}
+	if loginConfig.GoogleLogin.Enabled {
+		sysConfig.LoginConfig.GoogleLogin.ClientId = loginConfig.GoogleLogin.ClientId
+	}
+	if strs.IsBlank(sysConfig.SiteLogo) {
+		sysConfig.SiteLogo = "/res/images/logo.png"
+	}
+	return sysConfig
+}

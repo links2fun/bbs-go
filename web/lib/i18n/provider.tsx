@@ -3,7 +3,12 @@
 import * as React from "react"
 import { I18nextProvider, useTranslation } from "react-i18next"
 
-import { createI18nextInstance, type Locale, type TFunction } from "."
+import {
+  createI18nextInstance,
+  ensureLocaleMessages,
+  type Locale,
+  type TFunction,
+} from "."
 
 const I18nContext = React.createContext<{
   locale: Locale
@@ -24,9 +29,7 @@ export function I18nProvider({
 
   return (
     <I18nextProvider i18n={i18n}>
-      <I18nContextBridge locale={locale}>
-        {children}
-      </I18nContextBridge>
+      <I18nContextBridge locale={locale}>{children}</I18nContextBridge>
     </I18nextProvider>
   )
 }
@@ -41,8 +44,26 @@ function I18nContextBridge({
   const { i18n, t: translate } = useTranslation()
 
   React.useEffect(() => {
-    if (i18n.resolvedLanguage !== locale) {
-      void i18n.changeLanguage(locale)
+    let active = true
+
+    // 语言包按需加载：非当前语言不进入首屏包，切换语言时才拉取并注册
+    async function applyLocale() {
+      const messages = await ensureLocaleMessages(locale)
+      if (!active) return
+
+      // 资源要注册到 provider 自己的实例上，全局实例只是兜底
+      if (!i18n.hasResourceBundle(locale, "translation")) {
+        i18n.addResourceBundle(locale, "translation", messages, true, true)
+      }
+      if (i18n.resolvedLanguage !== locale) {
+        void i18n.changeLanguage(locale)
+      }
+    }
+
+    void applyLocale()
+
+    return () => {
+      active = false
     }
   }, [i18n, locale])
 
