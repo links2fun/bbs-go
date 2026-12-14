@@ -8,8 +8,6 @@ import {
   useSearchParams,
 } from "@/lib/router/navigation"
 import {
-  Bell,
-  BellRing,
   ChevronDown,
   CircleHelp,
   FileText,
@@ -38,6 +36,7 @@ import {
   type ConfirmDialogState,
 } from "@/components/common/confirm-dialog"
 import { SearchInput } from "@/components/common/search-input"
+import { MessagePopover } from "@/components/layout/message-popover"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { Button, buttonVariants } from "@/components/ui/button"
 import {
@@ -175,20 +174,6 @@ function CreateTopicButton({
   )
 }
 
-function MsgNotice({ count }: { count: number }) {
-  return (
-    <Link
-      href="/user/messages"
-      className="inline-flex h-8 w-8 cursor-pointer items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap ring-offset-background transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0"
-    >
-      {count > 0 ? (
-        <BellRing size={18} className="animate-swing" />
-      ) : (
-        <Bell size={18} />
-      )}
-    </Link>
-  )
-}
 
 function DesktopNav({ navs }: { navs: SiteNav[] }) {
   return (
@@ -641,7 +626,7 @@ export function SiteHeader() {
             {user ? (
               <>
                 <CreateTopicButton config={config} t={t} />
-                <MsgNotice count={unreadMessageCount} />
+                <MessagePopover count={unreadMessageCount} />
                 <UserMenu
                   user={user}
                   t={t}

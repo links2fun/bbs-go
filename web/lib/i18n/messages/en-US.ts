@@ -961,6 +961,20 @@ const enUS = {
       consecutiveDays: "You have checked in for {days} consecutive days!",
       todayRanking: "Today's check-ins",
     },
+    messagePopover: {
+      title: "Notifications",
+      all: "All",
+      like: "Likes",
+      reply: "Replies",
+      follow: "Follows",
+      system: "System",
+      loading: "Loading…",
+      empty: "No notifications yet",
+      followYou: "started following you",
+      systemSender: "System",
+      unreadCount: "{count} unread",
+      viewAll: "View all notifications",
+    },
     guestAuth: {
       title: "Join the community",
       description:
