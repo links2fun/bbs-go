@@ -37,6 +37,7 @@ const (
 // 系统配置
 const (
 	SysConfigSiteTitle                  = "siteTitle"                  // 站点标题
+	SysConfigLanguage                   = "language"                   // 站点默认语言
 	SysConfigSiteDescription            = "siteDescription"            // 站点描述
 	SysConfigBaseURL                    = "baseURL"                    // 网站URL
 	SysConfigSiteKeywords               = "siteKeywords"               // 站点关键字

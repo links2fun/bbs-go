@@ -22,6 +22,8 @@ type DirOptions struct {
 	ShowList  bool
 	SPA       bool
 	IndexName string
+	// IndexTransform 可选：返回前对 index.html 内容做一次改写（例如注入站点语言）
+	IndexTransform func(body []byte) []byte
 }
 
 type SPAOptions struct {
@@ -130,7 +132,7 @@ func DirHandler(fileSystem http.FileSystem, options DirOptions) gin.HandlerFunc 
 							return
 						}
 						if !indexInfo.IsDir() {
-							serveFile(ctx, indexName, indexFile, indexInfo)
+							serveIndex(ctx, indexName, indexFile, indexInfo, options.IndexTransform)
 							return
 						}
 					}
@@ -144,7 +146,11 @@ func DirHandler(fileSystem http.FileSystem, options DirOptions) gin.HandlerFunc 
 					return
 				}
 			} else {
-				serveFile(ctx, name, file, info)
+				if isTransformableIndex(name, options) {
+					serveIndex(ctx, name, file, info, options.IndexTransform)
+				} else {
+					serveFile(ctx, name, file, info)
+				}
 				return
 			}
 		} else if !os.IsNotExist(err) {
@@ -193,7 +199,7 @@ func DirHandler(fileSystem http.FileSystem, options DirOptions) gin.HandlerFunc 
 					return
 				}
 			}
-			serveFile(ctx, indexName, indexFile, indexInfo)
+			serveIndex(ctx, indexName, indexFile, indexInfo, options.IndexTransform)
 			return
 		}
 
@@ -203,4 +209,31 @@ func DirHandler(fileSystem http.FileSystem, options DirOptions) gin.HandlerFunc 
 
 func serveFile(ctx *gin.Context, name string, file http.File, info os.FileInfo) {
 	http.ServeContent(ctx.Writer, ctx.Request, name, info.ModTime(), file)
+}
+
+// isTransformableIndex 判断当前请求是否命中需要改写的 SPA 入口文件
+func isTransformableIndex(name string, options DirOptions) bool {
+	return options.IndexTransform != nil && options.IndexName != "" && path.Base(name) == options.IndexName
+}
+
+// serveIndex 输出 SPA 入口 HTML，支持按需改写内容（改写后不缓存，避免语言切换后仍拿到旧壳）
+func serveIndex(ctx *gin.Context, name string, file http.File, info os.FileInfo, transform func([]byte) []byte) {
+	if transform == nil {
+		serveFile(ctx, name, file, info)
+		return
+	}
+	body, err := io.ReadAll(file)
+	if err != nil {
+		ctx.AbortWithStatus(http.StatusInternalServerError)
+		return
+	}
+	body = transform(body)
+	ctx.Header("Cache-Control", "no-cache, no-store, must-revalidate")
+	ctx.Header("Pragma", "no-cache")
+	if ctx.Request.Method == http.MethodHead {
+		ctx.Status(http.StatusOK)
+		ctx.Writer.WriteHeaderNow()
+		return
+	}
+	ctx.Data(http.StatusOK, "text/html; charset=utf-8", body)
 }

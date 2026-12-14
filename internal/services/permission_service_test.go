@@ -4,6 +4,7 @@ import (
 	"bbs-go/internal/models"
 	"bbs-go/internal/models/constants"
 	"bbs-go/internal/permissions"
+	"bbs-go/internal/pkg/config"
 	"bbs-go/internal/repositories"
 	"testing"
 
@@ -18,6 +19,26 @@ func setupPermissionServiceTestDB(t *testing.T) {
 		t.Fatalf("auto migrate permission models: %v", err)
 	}
 	PermissionService.ClearCache()
+}
+
+// expectedPermissionName 与 PermissionService.syncDefinitions 保持同一取语言逻辑，
+// 避免测试写死某一种语言（站点默认语言可由后台配置成 zh-CN / zh-TW / en-US）。
+func expectedPermissionName(seed permissions.PermissionDefinition) string {
+	lang := config.DefaultLanguage
+	if config.Instance != nil {
+		lang = config.Instance.Language
+	}
+	if !lang.IsValid() {
+		lang = config.DefaultLanguage
+	}
+	switch lang {
+	case config.LanguageEnUS:
+		return seed.NameEn
+	case config.LanguageZhTW:
+		return seed.NameZhTW
+	default:
+		return seed.NameZh
+	}
 }
 
 func mustCreateRole(t *testing.T, code string, status int) *models.Role {
@@ -140,7 +161,7 @@ func TestPermissionService_SyncDefinitionsUpsertsPermissionsAndGrantsOwnerOnly(t
 	if linkDelete.Status != constants.StatusOk ||
 		linkDelete.GroupName != permissions.PermissionLinkDelete.GroupName ||
 		linkDelete.SortNo != permissions.PermissionLinkDelete.SortNo ||
-		linkDelete.Name != permissions.PermissionLinkDelete.NameEn {
+		linkDelete.Name != expectedPermissionName(permissions.PermissionLinkDelete) {
 		t.Fatalf("permission was not synced from definition: %+v", linkDelete)
 	}
 	if sitemap := PermissionService.GetByCode(permissions.PermissionSitemapGenerate.Code); sitemap == nil {

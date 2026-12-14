@@ -9,13 +9,13 @@ const I18nContext = React.createContext<{
   locale: Locale
   t: TFunction
 }>({
-  locale: "en-US",
+  locale: "zh-CN",
   t: (key) => key,
 })
 
 export function I18nProvider({
   children,
-  locale = "en-US",
+  locale = "zh-CN",
 }: {
   children: React.ReactNode
   locale?: Locale

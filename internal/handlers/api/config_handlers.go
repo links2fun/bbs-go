@@ -76,7 +76,7 @@ func ConfigConfigs(ctx *gin.Context) {
 		b = web.NewEmptyRspBuilder()
 	}
 	b.Put("installed", cfg.Installed)
-	b.Put("language", cfg.Language)
+	b.Put("language", services.SysConfigService.GetLanguage())
 	ginx.WriteJSON(ctx, b.Build())
 
 }

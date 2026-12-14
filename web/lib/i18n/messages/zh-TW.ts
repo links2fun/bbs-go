@@ -376,6 +376,10 @@ const zhTW = {
         baseURL: "網站URL",
         siteKeywords: "網站關鍵字",
         siteNotification: "網站公告",
+        siteLanguage: "預設語言",
+        siteLanguageZhCN: "簡體中文",
+        siteLanguageZhTW: "繁體中文",
+        siteLanguageEnUS: "English",
         submit: "提交",
         placeholder: {
           siteTitle: "網站名稱",

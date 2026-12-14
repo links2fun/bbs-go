@@ -52,13 +52,21 @@ function allowInstall(error: unknown): null {
   throw error
 }
 
+// Go 端返回 SPA 入口 HTML 时会注入 window.__BBSGO_LOCALE__（即站点默认语言），
+// 前端首帧直接用它，避免先渲染英文再切换。
+function getInjectedLocale(): string | undefined {
+  if (typeof window === "undefined") return undefined
+  const value = (window as { __BBSGO_LOCALE__?: string }).__BBSGO_LOCALE__
+  return typeof value === "string" && value ? value : undefined
+}
+
 async function loadRootData(request: Request): Promise<RootLoaderData> {
   // SPA builds render a static shell without a running API server.
   if (process.env.BBSGO_WEB_SPA === "true") {
     return {
       config: null,
       currentUser: null,
-      locale: "en-US",
+      locale: normalizeLocale(getInjectedLocale() ?? "zh-CN"),
       unreadMessageCount: 0,
     }
   }
@@ -103,7 +111,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   )
 
   return (
-    <html lang={rootData?.locale || "en-US"}>
+    <html lang={rootData?.locale || "zh-CN"}>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -202,16 +210,22 @@ export default function Root() {
   const loaderData = useLoaderData<typeof loader>()
   return (
     <AppProvider initialState={loaderData}>
-      <SiteI18nProvider>
+      <SiteI18nProvider initialLocale={loaderData.locale}>
         <RootContent />
       </SiteI18nProvider>
     </AppProvider>
   )
 }
 
-function SiteI18nProvider({ children }: { children: React.ReactNode }) {
+function SiteI18nProvider({
+  initialLocale,
+  children,
+}: {
+  initialLocale?: string
+  children: React.ReactNode
+}) {
   const config = useAppConfig()
-  const locale = normalizeLocale(config?.language)
+  const locale = normalizeLocale(config?.language || initialLocale)
 
   React.useEffect(() => {
     document.documentElement.lang = locale

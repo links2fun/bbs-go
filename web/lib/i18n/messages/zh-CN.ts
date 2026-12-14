@@ -376,6 +376,10 @@ const zhCN = {
         baseURL: "网站URL",
         siteKeywords: "网站关键字",
         siteNotification: "网站公告",
+        siteLanguage: "默认语言",
+        siteLanguageZhCN: "简体中文",
+        siteLanguageZhTW: "繁體中文",
+        siteLanguageEnUS: "English",
         submit: "提交",
         placeholder: {
           siteTitle: "网站名称",

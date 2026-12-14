@@ -377,6 +377,10 @@ const enUS = {
         baseURL: "Site URL",
         siteKeywords: "Site Keywords",
         siteNotification: "Site Notification",
+        siteLanguage: "Default language",
+        siteLanguageZhCN: "简体中文 (Chinese, Simplified)",
+        siteLanguageZhTW: "繁體中文 (Chinese, Traditional)",
+        siteLanguageEnUS: "English",
         submit: "Submit",
         placeholder: {
           siteTitle: "Site Title",

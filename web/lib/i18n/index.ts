@@ -40,10 +40,12 @@ const i18nextOptions = {
 } as const
 
 export function normalizeLocale(value: unknown): Locale {
-  return value === "zh-CN" || value === "zh-TW" ? value : "en-US"
+  return value === "zh-CN" || value === "zh-TW" || value === "en-US"
+    ? value
+    : "zh-CN"
 }
 
-export function createI18nextInstance(locale: Locale = "en-US"): I18nextInstance {
+export function createI18nextInstance(locale: Locale = "zh-CN"): I18nextInstance {
   const instance = createInstance()
   void instance.use(initReactI18next).init({
     ...i18nextOptions,
@@ -68,5 +70,5 @@ export function createT(locale: Locale): TFunction {
 export const i18n = i18next
 void i18n.use(initReactI18next).init({
   ...i18nextOptions,
-  lng: "en-US",
+  lng: "zh-CN",
 })

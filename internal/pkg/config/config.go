@@ -30,7 +30,7 @@ const (
 	LanguageZhTW Language = "zh-TW"
 	LanguageEnUS Language = "en-US"
 
-	DefaultLanguage = LanguageEnUS
+	DefaultLanguage = LanguageZhCN
 )
 
 func (l Language) IsValid() bool {

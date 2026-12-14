@@ -61,9 +61,10 @@ func newRouter() *gin.Engine {
 		EmbeddedFS:   webspa.SPA,
 		EmbeddedRoot: "build/spa",
 		DirOptions: ginx.DirOptions{
-			ShowList:  false,
-			SPA:       true,
-			IndexName: "index.html",
+			ShowList:       false,
+			SPA:            true,
+			IndexName:      "index.html",
+			IndexTransform: injectSiteLocale,
 		},
 		NotFoundPrefixes: []string{"/api/", "/res/"},
 		NotFoundHandler: func(ctx *gin.Context) {

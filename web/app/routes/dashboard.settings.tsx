@@ -574,6 +574,7 @@ export default function DashboardSettingsRoute() {
               onSave={() =>
                 void saveSection("common", {
                   siteTitle: settings.siteTitle,
+                  language: settings.language || "zh-CN",
                   siteLogo: settings.siteLogo,
                   siteDescription: settings.siteDescription,
                   baseURL: settings.baseURL,
@@ -771,6 +772,18 @@ function CommonSettings({
           value={getString(settings.siteTitle)}
           placeholder={s("common.placeholder.siteTitle")}
           onChange={(event) => update("siteTitle", event.target.value)}
+        />
+      </Field>
+      <Field label={s("common.siteLanguage")}>
+        <DashboardSelect
+          value={getString(settings.language) || "zh-CN"}
+          options={[
+            { label: s("common.siteLanguageZhCN"), value: "zh-CN" },
+            { label: s("common.siteLanguageZhTW"), value: "zh-TW" },
+            { label: s("common.siteLanguageEnUS"), value: "en-US" },
+          ]}
+          allowClear={false}
+          onValueChange={(value) => update("language", value || "zh-CN")}
         />
       </Field>
       <Field label={s("common.siteLogo")}>

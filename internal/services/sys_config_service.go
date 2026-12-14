@@ -3,6 +3,7 @@ package services
 import (
 	"bbs-go/internal/models/constants"
 	"bbs-go/internal/models/dto"
+	"bbs-go/internal/pkg/config"
 	"bbs-go/internal/pkg/locales"
 	"bbs-go/internal/pkg/msg"
 	"bbs-go/internal/pkg/oidc"
@@ -174,6 +175,19 @@ func (s *sysConfigService) setSingle(db *gorm.DB, key, value, name, description 
 		cache.SysConfigCache.Invalidate(key)
 		return nil
 	}
+}
+
+// GetLanguage 站点默认语言：后台设置优先，其次配置文件，最后内置默认值
+func (s *sysConfigService) GetLanguage() config.Language {
+	if value := cache.SysConfigCache.GetStr(constants.SysConfigLanguage); strs.IsNotBlank(value) {
+		if lang := config.Language(value); lang.IsValid() {
+			return lang
+		}
+	}
+	if cfg := config.Instance; cfg != nil && cfg.Language.IsValid() {
+		return cfg.Language
+	}
+	return config.DefaultLanguage
 }
 
 func (s *sysConfigService) GetTokenExpireDays() int {
