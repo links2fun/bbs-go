@@ -18,7 +18,7 @@ import (
 )
 
 func BuildTopic(ctx *gin.Context, topic *models.Topic) *resp.TopicResponse {
-	rsp := _buildTopic(topic, true)
+	rsp := _buildTopic(topic, true, nil)
 	if rsp == nil {
 		return nil
 	}
@@ -77,7 +77,31 @@ func BuildAttachmentResponses(list []models.Attachment, currentUser *models.User
 
 func BuildSimpleTopic(topic *models.Topic) *resp.TopicResponse {
 	buildContent := constants.IsTweetTopicType(topic.Type) // 动态时渲染内容
-	return _buildTopic(topic, buildContent)
+	return _buildTopic(topic, buildContent, nil)
+}
+
+// topicPrefetch 列表渲染用的批量预取结果，避免每条帖子各自查分类和标签（N+1）。
+type topicPrefetch struct {
+	categories map[int64]*models.Category
+	tags       map[int64][]models.Tag
+}
+
+func newTopicPrefetch(topics []models.Topic) *topicPrefetch {
+	if len(topics) == 0 {
+		return nil
+	}
+	topicIds := make([]int64, 0, len(topics))
+	categoryIds := make([]int64, 0, len(topics))
+	for _, topic := range topics {
+		topicIds = append(topicIds, topic.Id)
+		if topic.CategoryId > 0 {
+			categoryIds = append(categoryIds, topic.CategoryId)
+		}
+	}
+	return &topicPrefetch{
+		categories: services.CategoryService.GetInIds(categoryIds),
+		tags:       services.TopicService.GetTopicTagsBatch(topicIds),
+	}
 }
 
 func BuildSimpleTopics(ctx *gin.Context, topics []models.Topic) []resp.TopicResponse {
@@ -94,9 +118,11 @@ func BuildSimpleTopics(ctx *gin.Context, topics []models.Topic) []resp.TopicResp
 		likedTopicIds = services.UserLikeService.IsLiked(currentUser.Id, constants.EntityTopic, topicIds)
 	}
 
+	pf := newTopicPrefetch(topics)
+
 	var responses []resp.TopicResponse
 	for _, topic := range topics {
-		item := BuildSimpleTopic(&topic)
+		item := _buildTopic(&topic, constants.IsTweetTopicType(topic.Type), pf)
 		item.Liked = arrays.Contains(topic.Id, likedTopicIds)
 		if vote := services.VoteService.Get(topic.VoteId); vote != nil {
 			item.Vote = BuildVote(ctx, vote)
@@ -106,7 +132,8 @@ func BuildSimpleTopics(ctx *gin.Context, topics []models.Topic) []resp.TopicResp
 	return responses
 }
 
-func _buildTopic(topic *models.Topic, buildContent bool) *resp.TopicResponse {
+// _buildTopic 渲染帖子；pf 非空时分类与标签直接取预取结果，为空则退回逐条查询（单条详情场景）。
+func _buildTopic(topic *models.Topic, buildContent bool, pf *topicPrefetch) *resp.TopicResponse {
 	if topic == nil {
 		return nil
 	}
@@ -138,7 +165,7 @@ func _buildTopic(topic *models.Topic, buildContent bool) *resp.TopicResponse {
 		if !constants.IsTweetTopicType(topic.Type) {
 			contentHtml := topic.Content
 			if topic.ContentType == constants.ContentTypeMarkdown {
-				contentHtml = markdown.ToHTML(topic.Content)
+				contentHtml = markdown.ToHTMLCached(topic.Content)
 			}
 			rsp.Content, rsp.Toc = handleTopicHtmlContent(contentHtml)
 		} else {
@@ -148,7 +175,7 @@ func _buildTopic(topic *models.Topic, buildContent bool) *resp.TopicResponse {
 		if !constants.IsTweetTopicType(topic.Type) {
 			contentHtml := topic.Content
 			if topic.ContentType == constants.ContentTypeMarkdown {
-				contentHtml = markdown.ToHTML(topic.Content)
+				contentHtml = markdown.ToHTMLCached(topic.Content)
 			}
 			rsp.Summary = html2.GetSummary(contentHtml, 128)
 		} else {
@@ -165,12 +192,22 @@ func _buildTopic(topic *models.Topic, buildContent bool) *resp.TopicResponse {
 		rsp.ImageList = BuildImageList(topic.ImageList)
 	}
 
+	var category *models.Category
 	if topic.CategoryId > 0 {
-		category := services.CategoryService.Get(topic.CategoryId)
+		if pf != nil {
+			category = pf.categories[topic.CategoryId]
+		} else {
+			category = services.CategoryService.Get(topic.CategoryId)
+		}
 		rsp.Category = BuildCategory(category)
 	}
 
-	tags := services.TopicService.GetTopicTags(topic.Id)
+	var tags []models.Tag
+	if pf != nil {
+		tags = pf.tags[topic.Id]
+	} else {
+		tags = services.TopicService.GetTopicTags(topic.Id)
+	}
 	rsp.Tags = BuildTags(tags)
 
 	return rsp

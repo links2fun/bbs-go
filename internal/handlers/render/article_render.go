@@ -32,7 +32,7 @@ func BuildArticle(article *models.Article, currentUser *models.User) *resp.Artic
 	rsp.Tags = BuildTags(tags)
 
 	if article.ContentType == constants.ContentTypeMarkdown {
-		content := markdown.ToHTML(article.Content)
+		content := markdown.ToHTMLCached(article.Content)
 		rsp.Content, rsp.Toc = handleTopicHtmlContent(content)
 	} else if article.ContentType == constants.ContentTypeHtml {
 		rsp.Content, rsp.Toc = handleTopicHtmlContent(article.Content)

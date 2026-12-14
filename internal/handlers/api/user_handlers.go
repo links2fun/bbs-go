@@ -43,6 +43,19 @@ func UserCurrent(ctx *gin.Context) {
 	ginx.WriteJSON(ctx, nil)
 }
 
+// UserBootstrap 首屏一次性返回当前用户与未读数，避免前端串行请求两次
+// （/api/user/current + /api/user/msg_recent）。未登录时 user 为 null、未读数为 0。
+func UserBootstrap(ctx *gin.Context) {
+	result := gin.H{"user": nil, "unreadMessageCount": int64(0)}
+	if config.Instance.Installed {
+		if user := common.GetCurrentUser(ctx); user != nil {
+			result["user"] = render.BuildUserProfile(user)
+			result["unreadMessageCount"] = services.MessageService.GetUnReadCount(user.Id)
+		}
+	}
+	ginx.WriteJSON(ctx, result)
+}
+
 func UserDetail(ctx *gin.Context) {
 	userIdStr := ctx.Param("id")
 

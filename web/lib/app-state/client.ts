@@ -14,21 +14,20 @@ export async function loadClientAppState(): Promise<ClientAppStateHydration> {
   // 站点配置已由 Go 端写进入口 HTML，命中时不再请求 /api/config/configs：
   // 首屏少一次往返，也不会出现标题、导航、页脚短暂空白。
   const injectedConfig = getInjectedSiteConfig()
-  const [config, currentUser] = await Promise.all([
+  // 当前用户与未读数合并到 /api/user/bootstrap 一次取回，
+  // 不再「先查当前用户、再查未读数」串行等两个往返。
+  const [config, bootstrap] = await Promise.all([
     injectedConfig
       ? Promise.resolve<SiteConfig | undefined>(injectedConfig)
       : apiFetch<SiteConfig>("/api/config/configs").catch(() => undefined),
-    apiFetch<UserSummary | null>("/api/user/current").catch(() => null),
+    apiFetch<{ user?: UserSummary | null; unreadMessageCount?: number }>(
+      "/api/user/bootstrap"
+    ).catch(() => undefined),
   ])
-  const unreadMessageCount = currentUser
-    ? await apiFetch<{ count?: number }>("/api/user/msg_recent")
-        .then((data) => data.count || 0)
-        .catch(() => 0)
-    : 0
 
   return {
     config,
-    currentUser,
-    unreadMessageCount,
+    currentUser: bootstrap?.user ?? null,
+    unreadMessageCount: bootstrap?.unreadMessageCount ?? 0,
   }
 }

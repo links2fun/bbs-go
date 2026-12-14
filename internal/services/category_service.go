@@ -29,6 +29,19 @@ func (s *categoryService) Get(id int64) *models.Category {
 	return repositories.CategoryRepository.Get(sqls.DB(), id)
 }
 
+// GetInIds 批量获取分类，返回 id -> 分类 的映射，避免列表渲染时逐条查询。
+func (s *categoryService) GetInIds(ids []int64) map[int64]*models.Category {
+	if len(ids) == 0 {
+		return nil
+	}
+	list := repositories.CategoryRepository.Find(sqls.DB(), sqls.NewCnd().In("id", ids))
+	categories := make(map[int64]*models.Category, len(list))
+	for i := range list {
+		categories[list[i].Id] = &list[i]
+	}
+	return categories
+}
+
 func (s *categoryService) Take(where ...interface{}) *models.Category {
 	return repositories.CategoryRepository.Take(sqls.DB(), where...)
 }

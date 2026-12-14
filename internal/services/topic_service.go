@@ -310,6 +310,38 @@ func (s *topicService) GetTopicTags(topicId int64) []models.Tag {
 	return cache.TagCache.GetList(tagIds)
 }
 
+// GetTopicTagsBatch 批量获取多个话题的标签，返回 topicId -> 标签列表，避免列表渲染时逐条查询。
+// 话题没有标签时，映射里对应 key 为空切片（不发生额外查询）。
+func (s *topicService) GetTopicTagsBatch(topicIds []int64) map[int64][]models.Tag {
+	ret := make(map[int64][]models.Tag, len(topicIds))
+	if len(topicIds) == 0 {
+		return ret
+	}
+	topicTags := repositories.TopicTagRepository.Find(sqls.DB(), sqls.NewCnd().In("topic_id", topicIds))
+
+	tagIdsByTopic := make(map[int64][]int64, len(topicIds))
+	var allTagIds []int64
+	for _, topicTag := range topicTags {
+		tagIdsByTopic[topicTag.TopicId] = append(tagIdsByTopic[topicTag.TopicId], topicTag.TagId)
+		allTagIds = append(allTagIds, topicTag.TagId)
+	}
+	// 标签本身走本地缓存，这里一次性取完再在内存里分组
+	tagMap := make(map[int64]models.Tag, len(allTagIds))
+	for _, tag := range cache.TagCache.GetList(allTagIds) {
+		tagMap[tag.Id] = tag
+	}
+	for _, topicId := range topicIds {
+		var tags []models.Tag
+		for _, tagId := range tagIdsByTopic[topicId] {
+			if tag, ok := tagMap[tagId]; ok {
+				tags = append(tags, tag)
+			}
+		}
+		ret[topicId] = tags
+	}
+	return ret
+}
+
 // GetTopics 帖子列表（最新、推荐、关注、节点）
 func (s *topicService) GetTopics(user *models.User, categoryId, cursor int64, qaStatus, sort string) (topics []models.Topic, nextCursor int64, hasMore bool) {
 	limit := constants.TopicListPageSize

@@ -246,6 +246,31 @@ func (s *commentService) GetComments(entityType string, entityId int64, cursor i
 	return
 }
 
+// GetRepliesBatch 批量取多个一级评论的前若干条二级回复，返回 父评论ID -> 回复列表。
+// 评论列表渲染时逐个评论查回复会造成 N+1，这里用一次窗口函数查询取回。
+// 若数据库不支持窗口函数（例如 MySQL 5.7），返回错误，调用方回退到逐条查询。
+func (s *commentService) GetRepliesBatch(commentIds []int64, limitPerParent int) (map[int64][]models.Comment, error) {
+	ret := make(map[int64][]models.Comment, len(commentIds))
+	if len(commentIds) == 0 || limitPerParent <= 0 {
+		return ret, nil
+	}
+	var list []models.Comment
+	err := sqls.DB().Raw(
+		"select * from ("+
+			"select t_comment.*, row_number() over (partition by entity_id order by id asc) as rn "+
+			"from t_comment where entity_type = ? and status = ? and entity_id in (?)"+
+			") t where t.rn <= ? order by t.entity_id asc, t.id asc",
+		constants.EntityComment, constants.StatusOk, commentIds, limitPerParent,
+	).Scan(&list).Error
+	if err != nil {
+		return nil, err
+	}
+	for _, comment := range list {
+		ret[comment.EntityId] = append(ret[comment.EntityId], comment)
+	}
+	return ret, nil
+}
+
 // GetReplies 二级回复列表
 func (s *commentService) GetReplies(commentId int64, cursor int64, limit int) (comments []models.Comment, nextCursor int64, hasMore bool) {
 	cnd := sqls.NewCnd().Eq("entity_type", constants.EntityComment).Eq("entity_id", commentId).Eq("status", constants.StatusOk).Asc("id").Limit(limit)
