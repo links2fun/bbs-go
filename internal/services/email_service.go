@@ -8,15 +8,11 @@ import (
 	"bbs-go/internal/pkg/bbsurls"
 	"bbs-go/internal/repositories"
 	"bytes"
-	"crypto/tls"
 	"errors"
 	"log/slog"
-	"net"
-	"net/smtp"
 	"strings"
 	"text/template"
 
-	"github.com/jordan-wright/email"
 	"github.com/mlogclub/simple/common/dates"
 	"github.com/mlogclub/simple/common/jsons"
 	"github.com/mlogclub/simple/sqls"
@@ -41,11 +37,11 @@ func newEmailService() *emailService {
         </div>
 		{{end}}
        
-		{{if .link}}
+        {{if .link}}
         <p>
             <a style="text-decoration:none; color:#12addb" href="{{.link.Url}}" target="_blank" rel="noopener">{{.link.Title}}</a>
         </p>
-		{{end}}
+        {{end}}
     </div>
 </div>`
 	tpl, err := template.New("emailTemplate").Parse(templateStr)
@@ -83,31 +79,21 @@ func (s *emailService) SendTemplateEmail(from *models.User, to, subject, title, 
 	return s.sendEmail(to, subject, html, bizType)
 }
 
+// SendTestEmail 发送一封后台测试邮件，收件人由管理员手动指定。
+func (s *emailService) SendTestEmail(to string) error {
+	content := "这是一封后台触发的测试邮件，用于验证当前邮件通道配置是否可用。"
+	return s.SendTemplateEmail(nil, to, "邮件发送测试", "邮件发送测试", content, "", nil, constants.EmailLogBizTypeTest)
+}
+
 func (s *emailService) sendEmail(to string, subject, html string, bizType string) error {
-	smtpConfig, configErr := s.getSmtpConfig()
-	var (
-		host      = smtpConfig.Host
-		port      = smtpConfig.Port
-		username  = smtpConfig.Username
-		password  = smtpConfig.Password
-		ssl       = smtpConfig.SSL
-		addr      = net.JoinHostPort(host, port)
-		auth      = smtp.PlainAuth("", username, password, host)
-		tlsConfig = smtpTLSConfig(host)
-	)
-
-	e := email.NewEmail()
-	e.From = username
-	e.To = []string{to}
-	e.Subject = subject
-	e.HTML = []byte(html)
-
-	sendErr := error(nil)
+	cfg, configErr := s.getMailConfig()
+	var sendErr error
 	if configErr == nil {
-		if ssl {
-			sendErr = e.SendWithTLS(addr, auth, tlsConfig)
+		sender, err := newMailSender(cfg)
+		if err != nil {
+			sendErr = err
 		} else {
-			sendErr = e.Send(addr, auth)
+			sendErr = sender.Send(to, subject, html)
 		}
 	} else {
 		sendErr = configErr
@@ -141,25 +127,14 @@ func (s *emailService) sendEmail(to string, subject, html string, bizType string
 	return nil
 }
 
-func smtpTLSConfig(host string) *tls.Config {
-	// Use the system trust store and verify the configured SMTP server's identity.
-	return &tls.Config{ServerName: host}
-}
-
-func (s *emailService) getSmtpConfig() (dto.SmtpConfig, error) {
+func (s *emailService) getMailConfig() (dto.SmtpConfig, error) {
 	raw := cache.SysConfigCache.GetStr(constants.SysConfigSmtpConfig)
-	var smtpConfig dto.SmtpConfig
+	var cfg dto.SmtpConfig
 	if strings.TrimSpace(raw) == "" {
-		return smtpConfig, errors.New("smtp config is empty")
+		return cfg, errors.New("mail config is empty")
 	}
-	if err := jsons.Parse(raw, &smtpConfig); err != nil {
+	if err := jsons.Parse(raw, &cfg); err != nil {
 		return dto.SmtpConfig{}, err
 	}
-	if strings.TrimSpace(smtpConfig.Host) == "" ||
-		strings.TrimSpace(smtpConfig.Port) == "" ||
-		strings.TrimSpace(smtpConfig.Username) == "" ||
-		strings.TrimSpace(smtpConfig.Password) == "" {
-		return dto.SmtpConfig{}, errors.New("smtp config is incomplete")
-	}
-	return smtpConfig, nil
+	return cfg, nil
 }

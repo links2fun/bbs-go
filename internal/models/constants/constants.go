@@ -27,6 +27,7 @@ const (
 	EmailLogBizTypeEmailVerify   = "emailVerify"
 	EmailLogBizTypePasswordReset = "passwordReset"
 	EmailLogBizTypeMessageNotice = "messageNotice"
+	EmailLogBizTypeTest          = "smtpTest"
 )
 
 const (

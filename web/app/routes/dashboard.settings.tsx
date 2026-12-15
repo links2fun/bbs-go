@@ -1757,6 +1757,8 @@ function NotificationSettings({
 }) {
   const smtp = getObject(settings.smtpConfig)
   const rawTypes = getObject(settings.notificationTypes)
+  const [testEmail, setTestEmail] = React.useState("")
+  const [testing, setTesting] = React.useState(false)
   const rows = NOTIFICATION_TYPE_KEYS.map((key) => {
     const config = getObject(rawTypes[key])
     return {
@@ -1767,6 +1769,9 @@ function NotificationSettings({
         key === "topicDelete" ? config.email === true : config.email !== false,
     }
   })
+
+  const channel = getString(smtp.channel) || "smtp"
+  const provider = getString(smtp.provider) || "sendgrid"
 
   function updateType(key: string, field: "site" | "email", value: boolean) {
     update(`notificationTypes.${key}.${field}`, value)
@@ -1781,6 +1786,23 @@ function NotificationSettings({
         rows.map((row) => [row.key, { site: row.site, email: row.email }])
       ) as SettingValue,
     })
+  }
+
+  async function sendTest() {
+    const to = testEmail.trim()
+    if (!to) {
+      msgError(s("notification.testEmailRequired"))
+      return
+    }
+    setTesting(true)
+    try {
+      await adminPostJson("/api/admin/email-log/test", { toEmail: to })
+      msgSuccess(s("notification.testSent"))
+    } catch (err) {
+      msgError(err instanceof Error ? err.message : s("notification.testFailed"))
+    } finally {
+      setTesting(false)
+    }
   }
 
   return (
@@ -1848,31 +1870,128 @@ function NotificationSettings({
         </table>
       </div>
 
-      <SectionTitle>{s("notification.smtpSectionTitle")}</SectionTitle>
-      {(["host", "port", "username", "password"] as const).map((key) => (
-        <Field key={key} label={s(`notification.smtp.${key}`)}>
-          <Input
-            className={key === "port" ? "max-w-44" : undefined}
-            type={
-              key === "password"
-                ? "password"
-                : key === "port"
-                  ? "number"
-                  : "text"
-            }
-            min={key === "port" ? 0 : undefined}
-            value={getString(smtp[key])}
-            onChange={(event) =>
-              update(`smtpConfig.${key}`, event.target.value)
-            }
-          />
-        </Field>
-      ))}
-      <Field label={s("notification.smtp.ssl")}>
-        <SwitchControl
-          checked={Boolean(smtp.ssl)}
-          onChange={(checked) => update("smtpConfig.ssl", checked)}
+      <SectionTitle>{s("notification.mailSectionTitle")}</SectionTitle>
+      <Field label={s("notification.channel")}>
+        <DashboardSelect
+          value={channel}
+          options={[
+            { label: s("notification.channelSmtp"), value: "smtp" },
+            { label: s("notification.channelApi"), value: "api" },
+          ]}
+          onValueChange={(value) => update("smtpConfig.channel", value ?? "smtp")}
         />
+      </Field>
+
+      {channel === "smtp" ? (
+        <>
+          {(["host", "port", "username", "password"] as const).map((key) => (
+            <Field key={key} label={s(`notification.smtp.${key}`)}>
+              <Input
+                className={key === "port" ? "max-w-44" : undefined}
+                type={
+                  key === "password"
+                    ? "password"
+                    : key === "port"
+                      ? "number"
+                      : "text"
+                }
+                min={key === "port" ? 0 : undefined}
+                value={getString(smtp[key])}
+                onChange={(event) =>
+                  update(`smtpConfig.${key}`, event.target.value)
+                }
+              />
+            </Field>
+          ))}
+          <Field label={s("notification.smtp.ssl")}>
+            <SwitchControl
+              checked={Boolean(smtp.ssl)}
+              onChange={(checked) => update("smtpConfig.ssl", checked)}
+            />
+          </Field>
+        </>
+      ) : (
+        <>
+          <Field label={s("notification.provider")}>
+            <DashboardSelect
+              value={provider}
+              options={[
+                { label: s("notification.providerSendgrid"), value: "sendgrid" },
+                { label: s("notification.providerResend"), value: "resend" },
+                { label: s("notification.providerMailgun"), value: "mailgun" },
+              ]}
+              onValueChange={(value) =>
+                update("smtpConfig.provider", value ?? "sendgrid")
+              }
+            />
+          </Field>
+          <Field label={s("notification.api.apiKey")}>
+            <Input
+              type="password"
+              value={getString(smtp.apiKey)}
+              onChange={(event) =>
+                update("smtpConfig.apiKey", event.target.value)
+              }
+            />
+          </Field>
+          <Field label={s("notification.api.fromEmail")}>
+            <Input
+              type="text"
+              value={getString(smtp.fromEmail)}
+              onChange={(event) =>
+                update("smtpConfig.fromEmail", event.target.value)
+              }
+            />
+          </Field>
+          <Field label={s("notification.api.fromName")}>
+            <Input
+              type="text"
+              value={getString(smtp.fromName)}
+              onChange={(event) =>
+                update("smtpConfig.fromName", event.target.value)
+              }
+            />
+          </Field>
+          {provider === "mailgun" ? (
+            <Field label={s("notification.api.mailgunDomain")}>
+              <Input
+                type="text"
+                value={getString(smtp.mailgunDomain)}
+                onChange={(event) =>
+                  update("smtpConfig.mailgunDomain", event.target.value)
+                }
+              />
+            </Field>
+          ) : null}
+          <Field label={s("notification.api.apiUrl")}>
+            <Input
+              type="text"
+              value={getString(smtp.apiUrl)}
+              onChange={(event) =>
+                update("smtpConfig.apiUrl", event.target.value)
+              }
+            />
+          </Field>
+        </>
+      )}
+
+      <SectionTitle>{s("notification.testTitle")}</SectionTitle>
+      <Field label={s("notification.testEmail")}>
+        <div className="flex w-full gap-2">
+          <Input
+            type="email"
+            value={testEmail}
+            placeholder={s("notification.testEmail")}
+            onChange={(event) => setTestEmail(event.target.value)}
+          />
+          <Button
+            type="button"
+            disabled={testing}
+            onClick={sendTest}
+          >
+            {testing ? s("notification.testSending") : s("notification.testSend")}
+          </Button>
+        </div>
       </Field>
     </SettingsForm>
   )

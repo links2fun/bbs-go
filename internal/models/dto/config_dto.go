@@ -232,11 +232,18 @@ type UploadConfig struct {
 }
 
 type SmtpConfig struct {
-	Host     string `json:"host"`
-	Port     string `json:"port"`
-	Username string `json:"username"`
-	Password string `json:"password"`
-	SSL      bool   `json:"ssl"`
+	Channel       string `json:"channel"`       // smtp | api
+	Provider      string `json:"provider"`      // sendgrid | resend | mailgun
+	Host          string `json:"host"`
+	Port          string `json:"port"`
+	Username      string `json:"username"`
+	Password      string `json:"password"`
+	SSL           bool   `json:"ssl"`
+	ApiUrl        string `json:"apiUrl"`
+	ApiKey        string `json:"apiKey"`
+	FromEmail     string `json:"fromEmail"`
+	FromName      string `json:"fromName"`
+	MailgunDomain string `json:"mailgunDomain"`
 }
 
 type AliyunOssUploadConfig struct {

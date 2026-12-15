@@ -276,6 +276,7 @@ func registerAdminRoutes(group *gin.RouterGroup) {
 
 	emailLogGroup := group.Group("/email-log")
 	emailLogGroup.POST("/list", adminHandlers.EmailLogList)
+	emailLogGroup.POST("/test", adminHandlers.EmailTestSend)
 	emailLogGroup.GET("/:id", adminHandlers.EmailLogDetail)
 
 	commonGroup := group.Group("/common")
